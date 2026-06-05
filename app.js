@@ -444,6 +444,22 @@ window.openCustomer = async function(id) {
 
         if (realTimeBalance <= 0) {
             realTimeBalance = 0;
+            
+            // تنفيذ الحذف الفعلي (Batch Delete) لتفريغ قاعدة البيانات
+            const batch = writeBatch(db);
+            activeTrans.forEach(item => {
+                if (item.firebaseId) {
+                    const docRef = doc(db, "transactions", item.firebaseId);
+                    batch.delete(docRef);
+                }
+            });
+            
+            batch.commit().then(() => {
+                console.log("تم حذف المعاملات المصفّرة بنجاح من السيرفر ✅");
+            }).catch(err => {
+                console.error("خطأ أثناء الحذف من السيرفر: ", err);
+            });
+
             activeTrans = [];
         }
     });
